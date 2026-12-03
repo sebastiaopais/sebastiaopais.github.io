@@ -1,0 +1,14 @@
+Slideshow do convívio
+=====================
+1. Copiar esta pasta "convivio" para a raiz do repositório sebastiaopais.github.io
+2. Pôr as fotografias em convivio/fotos/ (jpg, png, webp) e as músicas em convivio/musica/ (mp3, m4a, ogg)
+3. git add convivio && git commit -m "Slideshow do convívio" && git push
+4. Abrir https://sebastiaopais.github.io/convivio/ e carregar em "Começar"
+
+As fotos são mostradas por ordem do nome do ficheiro (01_..., 02_..., ...).
+Título, tempo por foto, ordem aleatória, legendas, etc.: bloco CONFIG no início de index.html.
+Para testar localmente sem push: correr "python3 -m http.server" dentro da pasta e criar um
+lista.json com {"fotos": ["a.jpg", ...], "musica": ["b.mp3"]}.
+
+Música do YouTube: em vez da pasta musica/, preencher "youtube" no CONFIG com links de vídeos
+ou de uma playlist. Se o YouTube estiver definido, a pasta musica/ é ignorada.

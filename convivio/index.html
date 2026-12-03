@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Convívio do Lab</title>
+<style>
+  :root {
+    --fundo: #0b0b0d;
+    --texto: #f3efe8;
+    --destaque: #e8b04a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--fundo); color: var(--texto); overflow: hidden;
+    font-family: "Georgia", "Times New Roman", serif; }
+  body.sem-cursor { cursor: none; }
+
+  /* ---------- Palco ---------- */
+  #palco { position: fixed; inset: 0; }
+  .slide { position: absolute; inset: 0; opacity: 0; transition: opacity var(--transicao, 1.6s) ease-in-out; }
+  .slide.visivel { opacity: 1; }
+  .slide .fundo-desfocado { position: absolute; inset: -40px; background-size: cover; background-position: center;
+    filter: blur(38px) brightness(.45) saturate(1.15); transform: scale(1.1); }
+  .slide .moldura { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .slide img { max-width: 100%; max-height: 100%; object-fit: contain; will-change: transform;
+    box-shadow: 0 20px 80px rgba(0,0,0,.55); }
+  .slide.kenburns img { animation: kb var(--duracao, 7s) ease-in-out forwards; }
+  @keyframes kb {
+    from { transform: scale(var(--kb-s0, 1)) translate(var(--kb-x0, 0), var(--kb-y0, 0)); }
+    to   { transform: scale(var(--kb-s1, 1.08)) translate(var(--kb-x1, 0), var(--kb-y1, 0)); }
+  }
+  .legenda { position: absolute; left: 0; right: 0; bottom: 6vh; text-align: center; font-size: clamp(16px, 2.2vw, 30px);
+    font-style: italic; text-shadow: 0 2px 12px rgba(0,0,0,.9); padding: 0 6vw; letter-spacing: .02em; }
+
+  /* ---------- Ecrã de título / fim ---------- */
+  .cartao { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 6vw; gap: 2vh;
+    background: radial-gradient(ellipse at center, #1c1a20 0%, var(--fundo) 70%); }
+  .cartao h1 { font-size: clamp(36px, 7vw, 110px); font-weight: normal; letter-spacing: .01em; line-height: 1.05; }
+  .cartao p { font-size: clamp(16px, 2.4vw, 34px); opacity: .8; font-style: italic; }
+  .cartao .linha { width: 12vw; height: 2px; background: var(--destaque); opacity: .8; }
+
+  /* ---------- Ecrã inicial (necessário para o som arrancar) ---------- */
+  #inicio { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh;
+    background: radial-gradient(ellipse at center, #1c1a20 0%, var(--fundo) 75%); text-align: center; padding: 5vw; }
+  #inicio h1 { font-size: clamp(34px, 6vw, 90px); font-weight: normal; }
+  #inicio .estado { font-size: clamp(14px, 1.6vw, 20px); opacity: .7; font-family: system-ui, sans-serif; min-height: 1.5em; }
+  #btn-comecar { font: inherit; font-size: clamp(18px, 2.2vw, 28px); padding: .7em 2.2em; border-radius: 999px; cursor: pointer;
+    border: 2px solid var(--destaque); background: transparent; color: var(--texto); transition: background .2s, color .2s; }
+  #btn-comecar:hover:not(:disabled) { background: var(--destaque); color: #111; }
+  #btn-comecar:disabled { opacity: .35; cursor: wait; }
+  #inicio .dica { font-family: system-ui, sans-serif; font-size: 13px; opacity: .5; line-height: 1.7; }
+  kbd { border: 1px solid rgba(255,255,255,.35); border-radius: 4px; padding: 0 .4em; font-size: .95em; }
+
+  /* ---------- Controlos ---------- */
+  #controlos { position: fixed; z-index: 10; left: 50%; bottom: 3vh; transform: translateX(-50%); display: flex; gap: .4rem;
+    background: rgba(0,0,0,.55); backdrop-filter: blur(8px); padding: .45rem .6rem; border-radius: 999px;
+    opacity: 0; transition: opacity .4s; font-family: system-ui, sans-serif; }
+  #controlos.ativo { opacity: 1; }
+  #controlos button { background: none; border: 0; color: var(--texto); font-size: 20px; width: 42px; height: 42px; border-radius: 50%; cursor: pointer; }
+  #controlos button:hover { background: rgba(255,255,255,.12); }
+  #contador { align-self: center; font-size: 13px; opacity: .75; padding: 0 .6rem; min-width: 5.5em; text-align: center; }
+  #progresso { position: fixed; z-index: 9; left: 0; bottom: 0; height: 3px; width: 0; background: var(--destaque); opacity: .65; }
+  #aviso { position: fixed; z-index: 11; top: 3vh; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.65);
+    padding: .4rem 1rem; border-radius: 999px; font: 14px system-ui, sans-serif; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  #aviso.ativo { opacity: 1; }
+  #yt { position: fixed; z-index: 8; right: 2vh; bottom: 2vh; width: 200px; height: 200px; border-radius: 12px;
+    overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,.6); background: #000; display: none; }
+  #yt.ativo { display: block; }
+  #yt iframe { width: 100%; height: 100%; border: 0; }
+</style>
+</head>
+<body>
+
+<div id="palco"></div>
+<div id="progresso"></div>
+<div id="aviso"></div>
+<div id="yt"><div id="yt-leitor"></div></div>
+
+<div id="controlos">
+  <button id="btn-ant"   title="Anterior (←)">⏮</button>
+  <button id="btn-pausa" title="Pausa (espaço)">⏸</button>
+  <button id="btn-seg"   title="Seguinte (→)">⏭</button>
+  <span id="contador"></span>
+  <button id="btn-som"   title="Som (M)">🔊</button>
+  <button id="btn-ecra"  title="Ecrã inteiro (F)">⛶</button>
+</div>
+
+<div id="inicio">
+  <h1 id="inicio-titulo">Convívio do Lab</h1>
+  <button id="btn-comecar" disabled>A carregar…</button>
+  <div class="estado" id="estado"></div>
+  <div class="dica">
+    <kbd>espaço</kbd> pausa · <kbd>←</kbd> <kbd>→</kbd> navegar · <kbd>M</kbd> som · <kbd>F</kbd> ecrã inteiro
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   CONFIGURAÇÃO — é só mexer aqui
+   ===================================================================== */
+const CONFIG = {
+  titulo:     "Convívio do Lab",
+  subtitulo:  "Universidade da Beira Interior · 2026",
+  textoFinal: "Obrigado a todos!",           // "" para não mostrar ecrã final
+
+  pastaFotos:   "fotos",                     // relativo a esta página
+  pastaMusica:  "musica",
+
+  // Se deixar vazias, as listas são descobertas automaticamente:
+  //   1.º tenta ler "lista.json" (opcional), 2.º pergunta à API do GitHub
+  //   o conteúdo das pastas. Pode também escrever os nomes à mão:
+  //   fotos:  ["IMG_001.jpg", "IMG_002.jpg"],
+  fotos:  [],
+  musica: [],
+
+  // Música do YouTube (em vez dos ficheiros da pasta "musica").
+  // Aceita links de vídeos e/ou UM link de playlist, por exemplo:
+  //   youtube: ["https://www.youtube.com/watch?v=XXXXXXXXXXX",
+  //             "https://youtu.be/YYYYYYYYYYY"],
+  //   youtube: ["https://www.youtube.com/playlist?list=PLxxxxxxxx"],
+  // O leitor aparece pequeno no canto inferior direito (o YouTube exige que fique visível).
+  youtube: [],
+
+  segundosPorFoto:  7,
+  segundosTransicao: 1.6,
+  ajustarAMusica:   false,  // true = distribui as fotos pela duração total das músicas
+  baralhar:         false,  // true = ordem aleatória
+  repetir:          true,   // recomeça no fim
+  kenBurns:         true,   // zoom/deslocamento lento sobre cada foto
+  legendas:         false,  // mostra o nome do ficheiro (ex.: "Jantar_de_Natal.jpg" → "Jantar de Natal")
+  volume:           0.8,
+
+  // Só é preciso preencher se a descoberta automática não acertar no repositório:
+  github: { dono: "", repo: "", ramo: "" }
+};
+/* ===================================================================== */
+
+const EXT_FOTO   = /\.(jpe?g|png|webp|gif|avif)$/i;
+const EXT_MUSICA = /\.(mp3|m4a|aac|ogg|oga|wav|flac|opus)$/i;
+
+const $ = id => document.getElementById(id);
+const palco = $("palco");
+let fotos = [], musicas = [];
+let indice = -1, temporizador = null, emPausa = false, inicioSlide = 0, restante = 0;
+let duracaoFoto = CONFIG.segundosPorFoto * 1000;
+let faixa = 0, audio = new Audio(), somLigado = true, wakeLock = null;
+const ordemNatural = new Intl.Collator("pt", { numeric: true, sensitivity: "base" }).compare;
+
+document.documentElement.style.setProperty("--transicao", CONFIG.segundosTransicao + "s");
+$("inicio-titulo").textContent = CONFIG.titulo;
+document.title = CONFIG.titulo;
+
+/* ---------- Descoberta dos ficheiros ---------- */
+function urlDe(pasta, nome) {
+  return /^(https?:)?\/\//.test(nome) ? nome : pasta.replace(/\/$/, "") + "/" + encodeURIComponent(nome).replace(/%2F/g, "/");
+}
+
+async function lerListaJson() {
+  try {
+    const r = await fetch("lista.json", { cache: "no-store" });
+    if (!r.ok) return null;
+    return await r.json();      // { "fotos": [...], "musica": [...] }
+  } catch { return null; }
+}
+
+function candidatosGithub() {
+  const g = CONFIG.github, host = location.hostname;
+  const dirPagina = location.pathname.replace(/[^/]*$/, "").replace(/^\/|\/$/g, "");
+  if (g.dono && g.repo) {
+    return [{ dono: g.dono, repo: g.repo, base: dirPagina }];
+  }
+  if (!host.endsWith(".github.io")) return [];
+  const dono = host.split(".")[0];
+  const lista = [{ dono, repo: `${dono}.github.io`, base: dirPagina }];   // site pessoal (dono.github.io)
+  const partes = dirPagina.split("/").filter(Boolean);
+  if (partes.length) lista.push({ dono, repo: partes[0], base: partes.slice(1).join("/") }); // site de projeto
+  return lista;
+}
+
+async function listarGithub(pasta, filtro) {
+  for (const c of candidatosGithub()) {
+    const caminho = [c.base, pasta].filter(Boolean).join("/");
+    const ref = CONFIG.github.ramo ? `?ref=${encodeURIComponent(CONFIG.github.ramo)}` : "";
+    try {
+      const r = await fetch(`https://api.github.com/repos/${c.dono}/${c.repo}/contents/${caminho}${ref}`);
+      if (!r.ok) continue;
+      const itens = await r.json();
+      if (!Array.isArray(itens)) continue;
+      return itens.filter(i => i.type === "file" && filtro.test(i.name)).map(i => i.name);
+    } catch { /* tenta o próximo */ }
+  }
+  return null;
+}
+
+async function descobrir() {
+  const estado = $("estado");
+  fotos   = CONFIG.fotos.slice();
+  musicas = CONFIG.musica.slice();
+
+  if (!fotos.length || !musicas.length) {
+    const lj = await lerListaJson();
+    if (lj) {
+      if (!fotos.length && Array.isArray(lj.fotos))   fotos   = lj.fotos;
+      if (!musicas.length && Array.isArray(lj.musica)) musicas = lj.musica;
+    }
+  }
+  if (!fotos.length) {
+    estado.textContent = "A procurar fotografias…";
+    fotos = (await listarGithub(CONFIG.pastaFotos, EXT_FOTO)) || [];
+  }
+  if (!musicas.length && !CONFIG.youtube.length) {
+    musicas = (await listarGithub(CONFIG.pastaMusica, EXT_MUSICA)) || [];
+  }
+
+  fotos   = fotos.filter(n => EXT_FOTO.test(n)).sort(ordemNatural).map(n => urlDe(CONFIG.pastaFotos, n));
+  musicas = musicas.filter(n => EXT_MUSICA.test(n)).sort(ordemNatural).map(n => urlDe(CONFIG.pastaMusica, n));
+  if (CONFIG.baralhar) baralhar(fotos);
+}
+
+function baralhar(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+}
+
+/* ---------- Música ---------- */
+async function duracaoTotalMusica() {
+  const durs = await Promise.all(musicas.map(src => new Promise(res => {
+    const a = new Audio(); a.preload = "metadata";
+    a.onloadedmetadata = () => res(isFinite(a.duration) ? a.duration : 0);
+    a.onerror = () => res(0);
+    a.src = src;
+  })));
+  return durs.reduce((s, d) => s + d, 0);
+}
+
+// Camada comum: "audio" (ficheiros) ou "youtube"
+let tipoSom = null, volAtual = 0, ytPlayer = null, ytErros = 0;
+const temMusica = () => tipoSom !== null;
+
+function definirVolume(v) {
+  volAtual = Math.max(0, Math.min(1, v));
+  if (tipoSom === "audio") audio.volume = volAtual;
+  else if (tipoSom === "youtube" && ytPlayer) ytPlayer.setVolume(Math.round(volAtual * 100));
+}
+function comecarMusica() {
+  if (tipoSom === "audio") tocarFaixa(0);
+  else if (tipoSom === "youtube") { definirVolume(0); ytPlayer.playVideo(); subirVolume(CONFIG.volume, 2500); }
+}
+function pausarMusica()   { if (tipoSom === "audio") audio.pause(); else if (tipoSom === "youtube") ytPlayer.pauseVideo(); }
+function retomarMusica()  { if (tipoSom === "audio") audio.play().catch(() => {}); else if (tipoSom === "youtube") ytPlayer.playVideo(); }
+function musicaSeguinte() { if (tipoSom === "audio") tocarFaixa(faixa + 1); else if (tipoSom === "youtube") ytPlayer.nextVideo(); }
+
+function tocarFaixa(i) {
+  if (!musicas.length) return;
+  faixa = (i + musicas.length) % musicas.length;
+  audio.src = musicas[faixa];
+  definirVolume(0);
+  audio.play().then(() => subirVolume(CONFIG.volume, 2500)).catch(() => {});
+}
+audio.addEventListener("ended", () => {
+  if (faixa < musicas.length - 1 || CONFIG.repetir) tocarFaixa(faixa + 1);
+});
+audio.addEventListener("error", () => { if (musicas.length > 1) tocarFaixa(faixa + 1); });
+
+let animVolume = null;
+function subirVolume(alvo, ms, depois) {
+  cancelAnimationFrame(animVolume);
+  const v0 = volAtual, t0 = performance.now();
+  const passo = t => {
+    const k = Math.min(1, (t - t0) / ms);
+    definirVolume(v0 + (alvo - v0) * k);
+    if (k < 1) animVolume = requestAnimationFrame(passo); else if (depois) depois();
+  };
+  animVolume = requestAnimationFrame(passo);
+}
+
+/* ---------- YouTube ---------- */
+function lerLinksYoutube(entradas) {
+  const ids = []; let lista = null;
+  for (const e of entradas) {
+    const s = String(e).trim();
+    if (/^[\w-]{11}$/.test(s)) { ids.push(s); continue; }
+    try {
+      const u = new URL(s);
+      const l = u.searchParams.get("list");
+      const v = u.searchParams.get("v")
+        || (u.hostname.endsWith("youtu.be") ? u.pathname.slice(1) : null)
+        || (u.pathname.match(/\/(?:shorts|embed|live)\/([\w-]{11})/) || [])[1];
+      if (v && /^[\w-]{11}$/.test(v)) ids.push(v);
+      else if (l && !lista) lista = l;
+    } catch { console.warn("Link do YouTube inválido:", s); }
+  }
+  return { ids, lista };
+}
+
+function prepararYoutube({ ids, lista }) {
+  return new Promise(resolve => {
+    const desistir = setTimeout(() => resolve(false), 12000);
+    window.onYouTubeIframeAPIReady = () => {
+      ytPlayer = new YT.Player("yt-leitor", {
+        width: 200, height: 200,
+        playerVars: { playsinline: 1, controls: 0, rel: 0, modestbranding: 1, origin: location.origin },
+        events: {
+          onReady: () => {
+            if (ids.length) ytPlayer.cuePlaylist(ids);
+            else ytPlayer.cuePlaylist({ listType: "playlist", list: lista });
+            ytPlayer.setVolume(0);
+            clearTimeout(desistir); resolve(true);
+          },
+          onStateChange: e => {
+            if (e.data === YT.PlayerState.PLAYING) { ytErros = 0; ytPlayer.setLoop(CONFIG.repetir); }
+          },
+          onError: e => {
+            // 101/150 = o dono do vídeo não permite incorporação; 100 = vídeo removido/privado
+            console.warn("YouTube: vídeo indisponível (código " + e.data + "), a passar ao seguinte.");
+            const total = (ytPlayer.getPlaylist() || []).length || 1;
+            if (++ytErros <= total) setTimeout(() => ytPlayer.nextVideo(), 400);
+            else aviso("Nenhum vídeo do YouTube pôde ser reproduzido");
+          }
+        }
+      });
+    };
+    const s = document.createElement("script");
+    s.src = "https://www.youtube.com/iframe_api";
+    s.onerror = () => { clearTimeout(desistir); resolve(false); };
+    document.head.appendChild(s);
+  });
+}
+
+/* ---------- Slides ---------- */
+function legendaDe(src) {
+  const nome = decodeURIComponent(src.split("/").pop()).replace(/\.[^.]+$/, "");
+  return nome.replace(/[_-]+/g, " ").replace(/^\d+\s*/, "").trim();
+}
+
+function criarSlideFoto(src) {
+  const s = document.createElement("div");
+  s.className = "slide" + (CONFIG.kenBurns ? " kenburns" : "");
+  s.innerHTML = `<div class="fundo-desfocado"></div><div class="moldura"><img alt=""></div>`;
+  s.querySelector(".fundo-desfocado").style.backgroundImage = `url("${src}")`;
+  s.querySelector("img").src = src;
+  if (CONFIG.legendas) {
+    const l = document.createElement("div"); l.className = "legenda"; l.textContent = legendaDe(src); s.appendChild(l);
+  }
+  if (CONFIG.kenBurns) {
+    const r = (a, b) => (a + Math.random() * (b - a)).toFixed(3);
+    const entra = Math.random() < .5;
+    s.style.setProperty("--kb-s0", entra ? 1 : 1.09);
+    s.style.setProperty("--kb-s1", entra ? 1.09 : 1);
+    s.style.setProperty("--kb-x0", r(-1.5, 1.5) + "%"); s.style.setProperty("--kb-y0", r(-1.5, 1.5) + "%");
+    s.style.setProperty("--kb-x1", r(-1.5, 1.5) + "%"); s.style.setProperty("--kb-y1", r(-1.5, 1.5) + "%");
+    s.style.setProperty("--duracao", (duracaoFoto + CONFIG.segundosTransicao * 1000) / 1000 + "s");
+  }
+  return s;
+}
+
+function criarCartao(titulo, sub) {
+  const s = document.createElement("div");
+  s.className = "slide";
+  s.innerHTML = `<div class="cartao"><h1></h1><div class="linha"></div><p></p></div>`;
+  s.querySelector("h1").textContent = titulo;
+  s.querySelector("p").textContent = sub || "";
+  return s;
+}
+
+// Sequência: [título] + fotos + [fim]
+let sequencia = [];
+function montarSequencia() {
+  sequencia = [];
+  if (CONFIG.titulo) sequencia.push({ tipo: "cartao", titulo: CONFIG.titulo, sub: CONFIG.subtitulo });
+  fotos.forEach(src => sequencia.push({ tipo: "foto", src }));
+  if (CONFIG.textoFinal) sequencia.push({ tipo: "cartao", titulo: CONFIG.textoFinal, sub: "" });
+}
+
+const preCarregadas = new Set();
+function preCarregar(i) {
+  const it = sequencia[(i + sequencia.length) % sequencia.length];
+  if (it && it.tipo === "foto" && !preCarregadas.has(it.src)) {
+    const img = new Image(); img.decoding = "async"; img.src = it.src; preCarregadas.add(it.src);
+  }
+}
+
+async function mostrar(i) {
+  if (i >= sequencia.length) {
+    if (!CONFIG.repetir) { terminar(); return; }
+    i = 0;
+  }
+  if (i < 0) i = sequencia.length - 1;
+  indice = i;
+  const it = sequencia[i];
+  const novo = it.tipo === "foto" ? criarSlideFoto(it.src) : criarCartao(it.titulo, it.sub);
+
+  if (it.tipo === "foto") {
+    const img = novo.querySelector("img");
+    try { await Promise.race([img.decode(), new Promise(r => setTimeout(r, 4000))]); }
+    catch { if (indice === i) agendar(50); return; }   // imagem com erro: salta para a seguinte
+  }
+  if (indice !== i) return; // o utilizador entretanto navegou
+
+  palco.appendChild(novo);
+  requestAnimationFrame(() => requestAnimationFrame(() => novo.classList.add("visivel")));
+  const antigos = [...palco.children].filter(c => c !== novo);
+  setTimeout(() => antigos.forEach(c => c.remove()), CONFIG.segundosTransicao * 1000 + 200);
+
+  $("contador").textContent = `${i + 1} / ${sequencia.length}`;
+  preCarregar(i + 1); preCarregar(i + 2);
+
+  const dur = it.tipo === "cartao" ? Math.max(4000, duracaoFoto * .8) : duracaoFoto;
+  if (!emPausa) agendar(dur); else restante = dur;
+}
+
+function agendar(ms) {
+  clearTimeout(temporizador);
+  restante = ms; inicioSlide = performance.now();
+  const barra = $("progresso");
+  barra.style.transition = "none"; barra.style.width = "0";
+  requestAnimationFrame(() => { barra.style.transition = `width ${ms}ms linear`; barra.style.width = "100%"; });
+  temporizador = setTimeout(() => mostrar(indice + 1), ms);
+}
+
+function alternarPausa() {
+  emPausa = !emPausa;
+  const barra = $("progresso");
+  if (emPausa) {
+    clearTimeout(temporizador);
+    restante = Math.max(0, restante - (performance.now() - inicioSlide));
+    const w = getComputedStyle(barra).width; barra.style.transition = "none"; barra.style.width = w;
+    document.querySelectorAll(".slide img").forEach(im => im.style.animationPlayState = "paused");
+    pausarMusica();
+  } else {
+    document.querySelectorAll(".slide img").forEach(im => im.style.animationPlayState = "running");
+    clearTimeout(temporizador); inicioSlide = performance.now();
+    requestAnimationFrame(() => { barra.style.transition = `width ${restante}ms linear`; barra.style.width = "100%"; });
+    temporizador = setTimeout(() => mostrar(indice + 1), restante);
+    if (somLigado) retomarMusica();
+  }
+  $("btn-pausa").textContent = emPausa ? "▶" : "⏸";
+  aviso(emPausa ? "Em pausa" : "A reproduzir");
+}
+
+function alternarSom() {
+  if (!temMusica()) { aviso("Sem música configurada"); return; }
+  somLigado = !somLigado;
+  if (somLigado) { if (!emPausa) retomarMusica(); subirVolume(CONFIG.volume, 600); }
+  else subirVolume(0, 500, pausarMusica);
+  $("btn-som").textContent = somLigado ? "🔊" : "🔇";
+  aviso(somLigado ? "Som ligado" : "Som desligado");
+}
+
+function ecraInteiro() {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+  else document.exitFullscreen?.();
+}
+
+function terminar() {
+  clearTimeout(temporizador);
+  if (temMusica()) subirVolume(0, 4000, pausarMusica);
+}
+
+let tAviso;
+function aviso(txt) {
+  const a = $("aviso"); a.textContent = txt; a.classList.add("ativo");
+  clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.remove("ativo"), 1200);
+}
+
+async function manterEcraLigado() {
+  try { wakeLock = await navigator.wakeLock?.request("screen"); } catch { /* sem suporte */ }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && wakeLock) manterEcraLigado(); });
+
+/* ---------- Controlos e cursor ---------- */
+let tRato;
+function mostrarControlos() {
+  $("controlos").classList.add("ativo"); document.body.classList.remove("sem-cursor");
+  clearTimeout(tRato);
+  tRato = setTimeout(() => { $("controlos").classList.remove("ativo"); document.body.classList.add("sem-cursor"); }, 2500);
+}
+document.addEventListener("mousemove", () => { if (indice >= 0) mostrarControlos(); });
+document.addEventListener("touchstart", () => { if (indice >= 0) mostrarControlos(); }, { passive: true });
+
+$("btn-ant").onclick   = () => mostrar(indice - 1);
+$("btn-seg").onclick   = () => mostrar(indice + 1);
+$("btn-pausa").onclick = alternarPausa;
+$("btn-som").onclick   = alternarSom;
+$("btn-ecra").onclick  = ecraInteiro;
+
+document.addEventListener("keydown", e => {
+  if (indice < 0) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("btn-comecar").click(); } return; }
+  switch (e.key) {
+    case " ": case "k": e.preventDefault(); alternarPausa(); break;
+    case "ArrowRight": case "PageDown": mostrar(indice + 1); break;
+    case "ArrowLeft":  case "PageUp":   mostrar(indice - 1); break;
+    case "m": case "M": alternarSom(); break;
+    case "f": case "F": ecraInteiro(); break;
+    case "n": case "N": if (temMusica()) { musicaSeguinte(); aviso("Música seguinte"); } break;
+  }
+});
+
+/* ---------- Arranque ---------- */
+(async function () {
+  await descobrir();
+  const btn = $("btn-comecar"), estado = $("estado");
+  if (!fotos.length) {
+    btn.textContent = "Sem fotografias";
+    estado.innerHTML = `Não encontrei imagens na pasta <b>${CONFIG.pastaFotos}/</b>. ` +
+      `Ponha lá as fotos, ou preencha a lista <code>fotos</code> no início do ficheiro.`;
+    return;
+  }
+  let descricaoSom = "sem música";
+  const yt = lerLinksYoutube(CONFIG.youtube);
+  if (yt.ids.length || yt.lista) {
+    estado.textContent = "A ligar ao YouTube…";
+    if (await prepararYoutube(yt)) {
+      tipoSom = "youtube";
+      descricaoSom = yt.ids.length ? `${yt.ids.length} música${yt.ids.length > 1 ? "s" : ""} do YouTube` : "playlist do YouTube";
+    } else descricaoSom = "não foi possível ligar ao YouTube";
+  } else if (musicas.length) {
+    tipoSom = "audio";
+    descricaoSom = musicas.length + " música" + (musicas.length > 1 ? "s" : "");
+    if (CONFIG.ajustarAMusica) {
+      estado.textContent = "A medir a duração das músicas…";
+      const total = await duracaoTotalMusica();
+      const extras = (CONFIG.titulo ? 1 : 0) + (CONFIG.textoFinal ? 1 : 0);
+      if (total > 0) duracaoFoto = Math.max(2500, (total * 1000 - extras * 4000) / fotos.length);
+    }
+  }
+  montarSequencia();
+  preCarregar(0); preCarregar(1);
+  estado.textContent = `${fotos.length} fotografias · ${descricaoSom}`;
+  btn.disabled = false; btn.textContent = "▶  Começar";
+  btn.onclick = () => {
+    ecraInteiro(); manterEcraLigado();
+    $("inicio").remove();
+    if (tipoSom === "youtube") $("yt").classList.add("ativo");
+    comecarMusica();
+    mostrar(0);
+  };
+})();
+</script>
+</body>
+</html>
