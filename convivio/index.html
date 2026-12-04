@@ -115,6 +115,9 @@ const CONFIG = {
   subtitulo:  "Universidade da Beira Interior · 2026",
   textoFinal: "Obrigado a todos!",           // "" para não mostrar ecrã final
   subtituloFinal: "Carpe diem",
+  // Citação que aparece sempre no fim, logo antes do ecrã "Obrigado a todos!"
+  citacaoFinal: { texto: "Aqueles que passam por nós\nnão vão sós, não nos deixam sós.\nDeixam um pouco de si,\nlevam um pouco de nós.",
+                  autor: "Antoine de Saint-Exupéry", fonte: "atribuída" },
   autorFinal: "Horácio",
 
   // Citações que vão aparecendo entre as fotografias (uma a cada "citacaoACada" fotos/vídeos).
@@ -448,6 +451,7 @@ function montarSequencia() {
     if (cits.length && cada > 0 && (k + 1) % cada === 0 && k < fotos.length - 1)
       sequencia.push({ tipo: "citacao", ...cits[((k + 1) / cada - 1) % cits.length] });
   });
+  if (CONFIG.citacaoFinal) sequencia.push({ tipo: "citacao", ...CONFIG.citacaoFinal });
   if (CONFIG.textoFinal) sequencia.push({ tipo: "cartao", titulo: CONFIG.textoFinal, sub: CONFIG.subtituloFinal, autor: CONFIG.autorFinal });
 }
 
