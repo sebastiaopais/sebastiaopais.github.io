@@ -23,13 +23,14 @@
   .slide .fundo-desfocado { position: absolute; inset: -40px; background-size: cover; background-position: center;
     filter: blur(38px) brightness(.45) saturate(1.15); transform: scale(1.1); }
   .slide .moldura { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-  .slide img { max-width: 100%; max-height: 100%; object-fit: contain; will-change: transform;
+  .slide img, .slide video { max-width: 100%; max-height: 100%; object-fit: contain; will-change: transform;
     box-shadow: 0 20px 80px rgba(0,0,0,.55); }
   .slide.kenburns img { animation: kb var(--duracao, 7s) ease-in-out forwards; }
   @keyframes kb {
     from { transform: scale(var(--kb-s0, 1)) translate(var(--kb-x0, 0), var(--kb-y0, 0)); }
     to   { transform: scale(var(--kb-s1, 1.08)) translate(var(--kb-x1, 0), var(--kb-y1, 0)); }
   }
+  .slide.video .fundo-desfocado { background: radial-gradient(ellipse at center, #1c1a20 0%, var(--fundo) 75%); filter: none; }
   .legenda { position: absolute; left: 0; right: 0; bottom: 6vh; text-align: center; font-size: clamp(16px, 2.2vw, 30px);
     font-style: italic; text-shadow: 0 2px 12px rgba(0,0,0,.9); padding: 0 6vw; letter-spacing: .02em; }
 
@@ -132,6 +133,8 @@ const CONFIG = {
   baralhar:         true,   // true = ordem aleatória (nova ordem a cada volta)
   repetir:          true,   // recomeça no fim
   kenBurns:         true,   // zoom/deslocamento lento sobre cada foto
+  somDosVideos:     true,   // vídeos com o som original (a música baixa durante o vídeo); false = vídeos sem som
+  maxSegundosVideo: 60,     // vídeos mais longos são cortados neste tempo
   legendas:         false,  // mostra o nome do ficheiro (ex.: "Jantar_de_Natal.jpg" → "Jantar de Natal")
   volume:           0.8,
 
@@ -141,6 +144,8 @@ const CONFIG = {
 /* ===================================================================== */
 
 const EXT_FOTO   = /\.(jpe?g|png|webp|gif|avif)$/i;
+const EXT_VIDEO  = /\.(mp4|webm|m4v|mov)$/i;
+const EXT_MEDIA  = /\.(jpe?g|png|webp|gif|avif|mp4|webm|m4v|mov)$/i;
 const EXT_MUSICA = /\.(mp3|m4a|aac|ogg|oga|wav|flac|opus)$/i;
 
 const $ = id => document.getElementById(id);
@@ -211,13 +216,13 @@ async function descobrir() {
   }
   if (!fotos.length) {
     estado.textContent = "A procurar fotografias…";
-    fotos = (await listarGithub(CONFIG.pastaFotos, EXT_FOTO)) || [];
+    fotos = (await listarGithub(CONFIG.pastaFotos, EXT_MEDIA)) || [];
   }
   if (!musicas.length && !CONFIG.youtube.length) {
     musicas = (await listarGithub(CONFIG.pastaMusica, EXT_MUSICA)) || [];
   }
 
-  fotos   = fotos.filter(n => EXT_FOTO.test(n)).sort(ordemNatural).map(n => urlDe(CONFIG.pastaFotos, n));
+  fotos   = fotos.filter(n => EXT_MEDIA.test(n)).sort(ordemNatural).map(n => urlDe(CONFIG.pastaFotos, n));
   musicas = musicas.filter(n => EXT_MUSICA.test(n)).sort(ordemNatural).map(n => urlDe(CONFIG.pastaMusica, n));
   if (CONFIG.baralhar) baralhar(fotos);
 }
@@ -238,6 +243,8 @@ async function duracaoTotalMusica() {
 }
 
 // Camada comum: "audio" (ficheiros) ou "youtube"
+let musicaBaixa = false;
+const volumeAlvo = () => musicaBaixa ? CONFIG.volume * 0.12 : CONFIG.volume;
 let tipoSom = null, volAtual = 0, ytPlayer = null, ytErros = 0;
 const temMusica = () => tipoSom !== null;
 
@@ -248,7 +255,7 @@ function definirVolume(v) {
 }
 function comecarMusica() {
   if (tipoSom === "audio") tocarFaixa(0);
-  else if (tipoSom === "youtube") { definirVolume(0); ytPlayer.playVideo(); subirVolume(CONFIG.volume, 2500); }
+  else if (tipoSom === "youtube") { definirVolume(0); ytPlayer.playVideo(); subirVolume(volumeAlvo(), 2500); }
 }
 function pausarMusica()   { if (tipoSom === "audio") audio.pause(); else if (tipoSom === "youtube") ytPlayer.pauseVideo(); }
 function retomarMusica()  { if (tipoSom === "audio") audio.play().catch(() => {}); else if (tipoSom === "youtube") ytPlayer.playVideo(); }
@@ -259,7 +266,7 @@ function tocarFaixa(i) {
   faixa = (i + musicas.length) % musicas.length;
   audio.src = musicas[faixa];
   definirVolume(0);
-  audio.play().then(() => subirVolume(CONFIG.volume, 2500)).catch(() => {});
+  audio.play().then(() => subirVolume(volumeAlvo(), 2500)).catch(() => {});
 }
 audio.addEventListener("ended", () => {
   if (faixa < musicas.length - 1 || CONFIG.repetir) tocarFaixa(faixa + 1);
@@ -358,6 +365,22 @@ function criarSlideFoto(src) {
   return s;
 }
 
+function criarSlideVideo(src) {
+  const s = document.createElement("div");
+  s.className = "slide video";
+  s.innerHTML = `<div class="fundo-desfocado"></div><div class="moldura"><video playsinline preload="auto"></video></div>`;
+  const v = s.querySelector("video");
+  v.muted = !(CONFIG.somDosVideos && somLigado);
+  v.src = src;
+  return s;
+}
+
+function baixarMusica(baixa) {
+  if (baixa === musicaBaixa) return;
+  musicaBaixa = baixa;
+  if (temMusica() && somLigado) subirVolume(volumeAlvo(), 900);
+}
+
 function criarCartao(titulo, sub) {
   const s = document.createElement("div");
   s.className = "slide";
@@ -372,7 +395,7 @@ let sequencia = [];
 function montarSequencia() {
   sequencia = [];
   if (CONFIG.titulo) sequencia.push({ tipo: "cartao", titulo: CONFIG.titulo, sub: CONFIG.subtitulo });
-  fotos.forEach(src => sequencia.push({ tipo: "foto", src }));
+  fotos.forEach(src => sequencia.push({ tipo: EXT_VIDEO.test(src) ? "video" : "foto", src }));
   if (CONFIG.textoFinal) sequencia.push({ tipo: "cartao", titulo: CONFIG.textoFinal, sub: "" });
 }
 
@@ -393,16 +416,31 @@ async function mostrar(i) {
   if (i < 0) i = sequencia.length - 1;
   indice = i;
   const it = sequencia[i];
-  const novo = it.tipo === "foto" ? criarSlideFoto(it.src) : criarCartao(it.titulo, it.sub);
+  const novo = it.tipo === "foto" ? criarSlideFoto(it.src)
+            : it.tipo === "video" ? criarSlideVideo(it.src)
+            : criarCartao(it.titulo, it.sub);
 
   if (it.tipo === "foto") {
     const img = novo.querySelector("img");
     try { await Promise.race([img.decode(), new Promise(r => setTimeout(r, 4000))]); }
     catch { if (indice === i) agendar(50); return; }   // imagem com erro: salta para a seguinte
   }
+  if (it.tipo === "video") {
+    const v = novo.querySelector("video");
+    const ok = await new Promise(r => {
+      if (v.readyState >= 1) return r(true);
+      v.onloadedmetadata = () => r(true); v.onerror = () => r(false);
+      setTimeout(() => r(v.readyState >= 1), 8000);
+    });
+    if (!ok) { if (indice === i) agendar(50); return; }   // vídeo com erro: salta
+  }
   if (indice !== i) return; // o utilizador entretanto navegou
 
+  palco.querySelectorAll("video").forEach(v => v.muted = true);   // o vídeo anterior cala-se
   palco.appendChild(novo);
+  const comSom = it.tipo === "video" && CONFIG.somDosVideos;
+  baixarMusica(comSom);
+  if (it.tipo === "video") { const v = novo.querySelector("video"); if (!emPausa) v.play().catch(() => { v.muted = true; v.play(); }); }
   requestAnimationFrame(() => requestAnimationFrame(() => novo.classList.add("visivel")));
   const antigos = [...palco.children].filter(c => c !== novo);
   setTimeout(() => antigos.forEach(c => c.remove()), CONFIG.segundosTransicao * 1000 + 200);
@@ -410,7 +448,9 @@ async function mostrar(i) {
   $("contador").textContent = `${i + 1} / ${sequencia.length}`;
   preCarregar(i + 1); preCarregar(i + 2);
 
-  const dur = it.tipo === "cartao" ? Math.max(4000, duracaoFoto * .8) : duracaoFoto;
+  const dur = it.tipo === "cartao" ? Math.max(4000, duracaoFoto * .8)
+            : it.tipo === "video" ? Math.min(novo.querySelector("video").duration || 10, CONFIG.maxSegundosVideo) * 1000 + 300
+            : duracaoFoto;
   if (!emPausa) agendar(dur); else restante = dur;
 }
 
@@ -431,9 +471,11 @@ function alternarPausa() {
     restante = Math.max(0, restante - (performance.now() - inicioSlide));
     const w = getComputedStyle(barra).width; barra.style.transition = "none"; barra.style.width = w;
     document.querySelectorAll(".slide img").forEach(im => im.style.animationPlayState = "paused");
+    document.querySelectorAll(".slide video").forEach(v => v.pause());
     pausarMusica();
   } else {
     document.querySelectorAll(".slide img").forEach(im => im.style.animationPlayState = "running");
+    document.querySelectorAll(".slide.visivel video").forEach(v => v.play().catch(() => {}));
     clearTimeout(temporizador); inicioSlide = performance.now();
     requestAnimationFrame(() => { barra.style.transition = `width ${restante}ms linear`; barra.style.width = "100%"; });
     temporizador = setTimeout(() => mostrar(indice + 1), restante);
@@ -444,10 +486,10 @@ function alternarPausa() {
 }
 
 function alternarSom() {
-  if (!temMusica()) { aviso("Sem música configurada"); return; }
   somLigado = !somLigado;
-  if (somLigado) { if (!emPausa) retomarMusica(); subirVolume(CONFIG.volume, 600); }
-  else subirVolume(0, 500, pausarMusica);
+  if (temMusica() && somLigado) { if (!emPausa) retomarMusica(); subirVolume(volumeAlvo(), 600); }
+  else if (temMusica()) subirVolume(0, 500, pausarMusica);
+  document.querySelectorAll(".slide video").forEach(v => v.muted = !(somLigado && CONFIG.somDosVideos));
   $("btn-som").textContent = somLigado ? "🔊" : "🔇";
   aviso(somLigado ? "Som ligado" : "Som desligado");
 }
@@ -531,7 +573,8 @@ document.addEventListener("keydown", e => {
   }
   montarSequencia();
   preCarregar(0); preCarregar(1);
-  estado.textContent = `${fotos.length} fotografias · ${descricaoSom}`;
+  const nVideos = fotos.filter(f => EXT_VIDEO.test(f)).length, nFotos = fotos.length - nVideos;
+  estado.textContent = `${nFotos} fotografias` + (nVideos ? ` e ${nVideos} vídeo${nVideos > 1 ? "s" : ""}` : "") + ` · ${descricaoSom}`;
   btn.disabled = false; btn.textContent = "▶  Começar";
   btn.onclick = () => {
     ecraInteiro(); manterEcraLigado();
