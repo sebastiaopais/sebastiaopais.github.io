@@ -74,8 +74,9 @@
   #aviso { position: fixed; z-index: 11; top: 3vh; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.65);
     padding: .4rem 1rem; border-radius: 999px; font: 14px system-ui, sans-serif; opacity: 0; transition: opacity .3s; pointer-events: none; }
   #aviso.ativo { opacity: 1; }
-  #yt { position: fixed; z-index: 8; right: 2vh; bottom: 2vh; width: 200px; height: 200px; border-radius: 12px;
-    overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,.6); background: #000; display: none; }
+  /* Leitor do YouTube invisível (só se ouve a música). Para voltar a mostrá-lo, apague "opacity: 0; pointer-events: none;" */
+  #yt { position: fixed; z-index: 1; right: 0; bottom: 0; width: 200px; height: 200px;
+    overflow: hidden; display: none; opacity: 0; pointer-events: none; }
   #yt.ativo { display: block; }
   #yt iframe { width: 100%; height: 100%; border: 0; }
 </style>
@@ -148,10 +149,10 @@ const CONFIG = {
   //   youtube: ["https://www.youtube.com/watch?v=XXXXXXXXXXX",
   //             "https://youtu.be/YYYYYYYYYYY"],
   //   youtube: ["https://www.youtube.com/playlist?list=PLxxxxxxxx"],
-  // O leitor aparece pequeno no canto inferior direito (o YouTube exige que fique visível).
+  // O leitor do YouTube fica invisível: só se ouve a música.
   youtube: [
     "https://www.youtube.com/watch?v=Tm8LGxTLtQk",   // Linkin Park – One More Light
-    "https://www.youtube.com/watch?v=Tnj4mFnxD04",   // Imagine Dragons – Demons (ao vivo em Las Vegas)
+    "https://www.youtube.com/watch?v=mWRsgZuwf_8",   // Imagine Dragons – Demons
     "https://www.youtube.com/watch?v=VPRjCeoBqrI",   // Coldplay – A Sky Full Of Stars
     "https://www.youtube.com/watch?v=QtXby3twMmI",   // Coldplay – Adventure Of A Lifetime
     "https://www.youtube.com/watch?v=w5tWYmIOWGk",   // Imagine Dragons – On Top Of The World
