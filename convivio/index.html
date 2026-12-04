@@ -129,7 +129,7 @@ const CONFIG = {
   segundosPorFoto:  7,
   segundosTransicao: 1.6,
   ajustarAMusica:   false,  // true = distribui as fotos pela duração total das músicas
-  baralhar:         false,  // true = ordem aleatória
+  baralhar:         true,   // true = ordem aleatória (nova ordem a cada volta)
   repetir:          true,   // recomeça no fim
   kenBurns:         true,   // zoom/deslocamento lento sobre cada foto
   legendas:         false,  // mostra o nome do ficheiro (ex.: "Jantar_de_Natal.jpg" → "Jantar de Natal")
@@ -387,6 +387,7 @@ function preCarregar(i) {
 async function mostrar(i) {
   if (i >= sequencia.length) {
     if (!CONFIG.repetir) { terminar(); return; }
+    if (CONFIG.baralhar) { baralhar(fotos); montarSequencia(); }   // nova ordem a cada volta
     i = 0;
   }
   if (i < 0) i = sequencia.length - 1;
