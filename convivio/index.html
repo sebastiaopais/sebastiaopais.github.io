@@ -41,6 +41,14 @@
   .cartao h1 { font-size: clamp(36px, 7vw, 110px); font-weight: normal; letter-spacing: .01em; line-height: 1.05; }
   .cartao p { font-size: clamp(16px, 2.4vw, 34px); opacity: .8; font-style: italic; }
   .cartao .linha { width: 12vw; height: 2px; background: var(--destaque); opacity: .8; }
+  .cartao .autor-cartao { font-size: clamp(13px, 1.5vw, 22px); opacity: .6; letter-spacing: .12em; text-transform: uppercase; font-style: normal; }
+  .citacao blockquote { font-size: clamp(24px, 3.4vw, 54px); font-style: italic; line-height: 1.3; max-width: 30em;
+    white-space: pre-line; text-wrap: balance; }
+  .citacao blockquote::before { content: "\201C"; color: var(--destaque); }
+  .citacao blockquote::after  { content: "\201D"; color: var(--destaque); }
+  .citacao cite { font-style: normal; display: flex; flex-direction: column; align-items: center; gap: .35em; }
+  .citacao .autor { font-size: clamp(15px, 1.9vw, 28px); letter-spacing: .12em; text-transform: uppercase; }
+  .citacao .fonte { font-size: clamp(12px, 1.3vw, 19px); opacity: .55; font-style: italic; }
 
   /* ---------- Ecrã inicial (necessário para o som arrancar) ---------- */
   #inicio { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh;
@@ -105,6 +113,25 @@ const CONFIG = {
   titulo:     "Convívio do Lab",
   subtitulo:  "Universidade da Beira Interior · 2026",
   textoFinal: "Obrigado a todos!",           // "" para não mostrar ecrã final
+  subtituloFinal: "Carpe diem",
+  autorFinal: "Horácio",
+
+  // Citações que vão aparecendo entre as fotografias (uma a cada "citacaoACada" fotos/vídeos).
+  // Cada citação fica na língua original. Para mudar, basta editar esta lista.
+  citacaoACada: 8,
+  citacoes: [
+    { texto: "Deus quer, o homem sonha, a obra nasce.", autor: "Fernando Pessoa", fonte: "Mensagem, «O Infante»" },
+    { texto: "Tudo vale a pena\nSe a alma não é pequena.", autor: "Fernando Pessoa", fonte: "Mensagem, «Mar Português»" },
+    { texto: "E se mais mundo houvera, lá chegara.", autor: "Luís de Camões", fonte: "Os Lusíadas, VII, 14" },
+    { texto: "É necessário sair da ilha para ver a ilha, que não nos vemos se não nos saímos de nós.", autor: "José Saramago", fonte: "O Conto da Ilha Desconhecida" },
+    { texto: "Caminante, no hay camino,\nse hace camino al andar.", autor: "Antonio Machado", fonte: "Campos de Castilla" },
+    { texto: "If I have seen further it is by standing on the shoulders of Giants.", autor: "Isaac Newton", fonte: "carta a Robert Hooke" },
+    { texto: "We can only see a short distance ahead, but we can see plenty there that needs to be done.", autor: "Alan Turing", fonte: "Computing Machinery and Intelligence, 1950" },
+    { texto: "You shall know a word by the company it keeps.", autor: "J. R. Firth", fonte: "1957" },
+    { texto: "The limits of my language mean the limits of my world.", autor: "Ludwig Wittgenstein", fonte: "Tractatus Logico-Philosophicus, 5.6" },
+    { texto: "The important thing is not to stop questioning.", autor: "Albert Einstein", fonte: "" },
+    { texto: "Alone we can do so little; together we can do so much.", autor: "Helen Keller", fonte: "" }
+  ],
 
   pastaFotos:   "fotos",                     // relativo a esta página
   pastaMusica:  "musica",
@@ -123,10 +150,14 @@ const CONFIG = {
   //   youtube: ["https://www.youtube.com/playlist?list=PLxxxxxxxx"],
   // O leitor aparece pequeno no canto inferior direito (o YouTube exige que fique visível).
   youtube: [
-    "https://www.youtube.com/watch?v=Tm8LGxTLtQk",   // Linkin Park – One More Light (vídeo oficial)
+    "https://www.youtube.com/watch?v=Tm8LGxTLtQk",   // Linkin Park – One More Light
     "https://www.youtube.com/watch?v=Tnj4mFnxD04",   // Imagine Dragons – Demons (ao vivo em Las Vegas)
-    "https://www.youtube.com/watch?v=VPRjCeoBqrI",   // Coldplay – A Sky Full Of Stars (vídeo oficial)
-    "https://www.youtube.com/watch?v=QtXby3twMmI"    // Coldplay – Adventure Of A Lifetime (sugestão)
+    "https://www.youtube.com/watch?v=VPRjCeoBqrI",   // Coldplay – A Sky Full Of Stars
+    "https://www.youtube.com/watch?v=QtXby3twMmI",   // Coldplay – Adventure Of A Lifetime
+    "https://www.youtube.com/watch?v=w5tWYmIOWGk",   // Imagine Dragons – On Top Of The World
+    "https://www.youtube.com/watch?v=hT_nvWreIhg",   // OneRepublic – Counting Stars
+    "https://www.youtube.com/watch?v=dvgZkm1xWPE",   // Coldplay – Viva La Vida
+    "https://www.youtube.com/watch?v=YykjpeuMNEk"    // Coldplay – Hymn For The Weekend
   ],
 
   segundosPorFoto:  7,
@@ -383,12 +414,23 @@ function baixarMusica(baixa) {
   if (temMusica() && somLigado) subirVolume(volumeAlvo(), 900);
 }
 
-function criarCartao(titulo, sub) {
+function criarCartao(titulo, sub, autor) {
   const s = document.createElement("div");
   s.className = "slide";
-  s.innerHTML = `<div class="cartao"><h1></h1><div class="linha"></div><p></p></div>`;
+  s.innerHTML = `<div class="cartao"><h1></h1><div class="linha"></div><p></p><div class="autor-cartao"></div></div>`;
   s.querySelector("h1").textContent = titulo;
   s.querySelector("p").textContent = sub || "";
+  s.querySelector(".autor-cartao").textContent = autor ? "— " + autor : "";
+  return s;
+}
+
+function criarCitacao(c) {
+  const s = document.createElement("div");
+  s.className = "slide";
+  s.innerHTML = `<div class="cartao citacao"><blockquote></blockquote><div class="linha"></div><cite><span class="autor"></span><span class="fonte"></span></cite></div>`;
+  s.querySelector("blockquote").textContent = c.texto;
+  s.querySelector(".autor").textContent = c.autor;
+  s.querySelector(".fonte").textContent = c.fonte || "";
   return s;
 }
 
@@ -397,8 +439,15 @@ let sequencia = [];
 function montarSequencia() {
   sequencia = [];
   if (CONFIG.titulo) sequencia.push({ tipo: "cartao", titulo: CONFIG.titulo, sub: CONFIG.subtitulo });
-  fotos.forEach(src => sequencia.push({ tipo: EXT_VIDEO.test(src) ? "video" : "foto", src }));
-  if (CONFIG.textoFinal) sequencia.push({ tipo: "cartao", titulo: CONFIG.textoFinal, sub: "" });
+  const cits = (CONFIG.citacoes || []).slice();
+  if (CONFIG.baralhar) baralhar(cits);
+  const cada = CONFIG.citacaoACada || 0;
+  fotos.forEach((src, k) => {
+    sequencia.push({ tipo: EXT_VIDEO.test(src) ? "video" : "foto", src });
+    if (cits.length && cada > 0 && (k + 1) % cada === 0 && k < fotos.length - 1)
+      sequencia.push({ tipo: "citacao", ...cits[((k + 1) / cada - 1) % cits.length] });
+  });
+  if (CONFIG.textoFinal) sequencia.push({ tipo: "cartao", titulo: CONFIG.textoFinal, sub: CONFIG.subtituloFinal, autor: CONFIG.autorFinal });
 }
 
 const preCarregadas = new Set();
@@ -420,7 +469,8 @@ async function mostrar(i) {
   const it = sequencia[i];
   const novo = it.tipo === "foto" ? criarSlideFoto(it.src)
             : it.tipo === "video" ? criarSlideVideo(it.src)
-            : criarCartao(it.titulo, it.sub);
+            : it.tipo === "citacao" ? criarCitacao(it)
+            : criarCartao(it.titulo, it.sub, it.autor);
 
   if (it.tipo === "foto") {
     const img = novo.querySelector("img");
@@ -451,6 +501,7 @@ async function mostrar(i) {
   preCarregar(i + 1); preCarregar(i + 2);
 
   const dur = it.tipo === "cartao" ? Math.max(4000, duracaoFoto * .8)
+            : it.tipo === "citacao" ? Math.min(12000, 5000 + it.texto.length * 55)
             : it.tipo === "video" ? Math.min(novo.querySelector("video").duration || 10, CONFIG.maxSegundosVideo) * 1000 + 300
             : duracaoFoto;
   if (!emPausa) agendar(dur); else restante = dur;
