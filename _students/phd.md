@@ -12,9 +12,9 @@ Research areas: Computational Mental Health, Multimodal and Temporal Mental Heal
 
 The PhD in Computer Science and Engineering at UBI is open to students holding an MSc in Computer Science or a related field. It includes 60 ECTS of advanced coursework in the first year, followed by research towards the doctoral thesis.
 
-* Mishell Mendonza. Started: 2026 - Ongoing. Ph.D. in Computer Science and Engineering - University of Beira Interior.
+* Mishell Mendonza. Computational Profiling of High-Risk Environments: A Neuro-Symbolic Graph Architecture for the Continual Assessment of Vulnerability. Started: 2026 - Ongoing. Ph.D. in Computer Science and Engineering - University of Beira Interior.
 
-* Anilson Monteiro. Started: 2026 - Ongoing. Ph.D. in Computer Science and Engineering - University of Beira Interior.
+* Anilson Monteiro. Computational Modelling of Human Affect and Behaviour for Mental Health Research: Translating Human Behaviour into Trustworthy Psychological Evidence. Started: 2026 - Ongoing. Ph.D. in Computer Science and Engineering - University of Beira Interior.
 
 * Alexandra Ferreira. Started: 2026 - Ongoing. Ph.D. in Computer Science and Engineering - University of Beira Interior.
 
