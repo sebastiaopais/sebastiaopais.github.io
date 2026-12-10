@@ -168,7 +168,7 @@ const CONFIG = {
   segundosTransicao: 1.6,
   ajustarAMusica:   false,  // true = distribui as fotos pela duração total das músicas
   baralhar:         true,   // true = ordem aleatória (nova ordem a cada volta)
-  repetir:          true,   // recomeça no fim
+  repetir:          false,  // false = pára no ecrã final; true = recomeça do início
   kenBurns:         true,   // zoom/deslocamento lento sobre cada foto
   somDosVideos:     true,   // vídeos com o som original (a música baixa durante o vídeo); false = vídeos sem som
   maxSegundosVideo: 60,     // vídeos mais longos são cortados neste tempo
@@ -559,6 +559,7 @@ function ecraInteiro() {
 
 function terminar() {
   clearTimeout(temporizador);
+  const barra = $("progresso"); barra.style.transition = "opacity 1s"; barra.style.opacity = "0";
   if (temMusica()) subirVolume(0, 4000, pausarMusica);
 }
 
