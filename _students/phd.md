@@ -20,7 +20,7 @@ The PhD in Computer Science and Engineering at UBI is open to students holding a
 
 * Luís Silva. Started: 2025 - Ongoing. Ph.D. in Computer Science and Engineering - University of Beira Interior.
 
-* António Caldeira. Started: 2025 - Ongoing. Ph.D. in Computer Science and Engineering - University of Beira Interior.
+* António Caldeira. Development and Validation of Multilingual, Multimodal, and Multisource Datasets for Data Fusion and Knowledge Discovery in Mental Health and Neurodegenerative Diseases. Started: 2025 - Ongoing. Ph.D. in Computer Science and Engineering - University of Beira Interior.
 
 * Farzaneh Lashgari. Multi-Level Suicide Detection & Intervention. Started: 2024 - Ongoing. Ph.D. in Computer Science and Engineering - University of Beira Interior.
 
