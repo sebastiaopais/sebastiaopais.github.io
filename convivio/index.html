@@ -61,6 +61,7 @@
   #btn-comecar:disabled { opacity: .35; cursor: wait; }
   #inicio .dica { font-family: system-ui, sans-serif; font-size: 13px; opacity: .5; line-height: 1.7; }
   kbd { border: 1px solid rgba(255,255,255,.35); border-radius: 4px; padding: 0 .4em; font-size: .95em; }
+  @media (hover: none) { #inicio .dica { display: none; } }   /* telemóveis e tablets: sem teclado */
 
   /* ---------- Controlos ---------- */
   #controlos { position: fixed; z-index: 10; left: 50%; bottom: 3vh; transform: translateX(-50%); display: flex; gap: .4rem;
@@ -115,6 +116,8 @@ const CONFIG = {
   subtitulo:  "Universidade da Beira Interior · 2026",
   textoFinal: "Obrigado a todos!",           // "" para não mostrar ecrã final
   subtituloFinal: "Carpe diem",
+  // Fotografia que aparece sempre em último lugar, antes da citação final ("" para nenhuma)
+  fotoFinal: "fotos_2026-12-16_01.jpg",
   // Citação que aparece sempre no fim, logo antes do ecrã "Obrigado a todos!"
   citacaoFinal: { texto: "Aqueles que passam por nós\nnão vão sós, não nos deixam sós.\nDeixam um pouco de si,\nlevam um pouco de nós.",
                   autor: "Antoine de Saint-Exupéry", fonte: "atribuída" },
@@ -244,13 +247,8 @@ async function descobrir() {
   fotos   = CONFIG.fotos.slice();
   musicas = CONFIG.musica.slice();
 
-  if (!fotos.length || !musicas.length) {
-    const lj = await lerListaJson();
-    if (lj) {
-      if (!fotos.length && Array.isArray(lj.fotos))   fotos   = lj.fotos;
-      if (!musicas.length && Array.isArray(lj.musica)) musicas = lj.musica;
-    }
-  }
+  // 1.º a API do GitHub (apanha fotos acabadas de juntar à pasta);
+  // se falhar (sem rede para a API ou limite de 60 pedidos/hora esgotado), usa a lista.json.
   if (!fotos.length) {
     estado.textContent = "A procurar fotografias…";
     fotos = (await listarGithub(CONFIG.pastaFotos, EXT_MEDIA)) || [];
@@ -258,11 +256,24 @@ async function descobrir() {
   if (!musicas.length && !CONFIG.youtube.length) {
     musicas = (await listarGithub(CONFIG.pastaMusica, EXT_MUSICA)) || [];
   }
+  if (!fotos.length || (!musicas.length && !CONFIG.youtube.length)) {
+    const lj = await lerListaJson();
+    if (lj) {
+      if (!fotos.length && Array.isArray(lj.fotos))   fotos   = lj.fotos;
+      if (!musicas.length && Array.isArray(lj.musica)) musicas = lj.musica;
+    }
+  }
 
   fotos   = fotos.filter(n => EXT_MEDIA.test(n)).sort(ordemNatural).map(n => urlDe(CONFIG.pastaFotos, n));
   musicas = musicas.filter(n => EXT_MUSICA.test(n)).sort(ordemNatural).map(n => urlDe(CONFIG.pastaMusica, n));
+  if (CONFIG.fotoFinal) {
+    const alvo = urlDe(CONFIG.pastaFotos, CONFIG.fotoFinal);
+    const i = fotos.indexOf(alvo);
+    if (i >= 0) { fotoFinalUrl = fotos[i]; fotos.splice(i, 1); }
+  }
   if (CONFIG.baralhar) baralhar(fotos);
 }
+let fotoFinalUrl = null;
 
 function baralhar(a) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
@@ -451,6 +462,7 @@ function montarSequencia() {
     if (cits.length && cada > 0 && (k + 1) % cada === 0 && k < fotos.length - 1)
       sequencia.push({ tipo: "citacao", ...cits[((k + 1) / cada - 1) % cits.length] });
   });
+  if (fotoFinalUrl) sequencia.push({ tipo: "foto", src: fotoFinalUrl });
   if (CONFIG.citacaoFinal) sequencia.push({ tipo: "citacao", ...CONFIG.citacaoFinal });
   if (CONFIG.textoFinal) sequencia.push({ tipo: "cartao", titulo: CONFIG.textoFinal, sub: CONFIG.subtituloFinal, autor: CONFIG.autorFinal });
 }
@@ -632,7 +644,7 @@ document.addEventListener("keydown", e => {
   }
   montarSequencia();
   preCarregar(0); preCarregar(1);
-  const nVideos = fotos.filter(f => EXT_VIDEO.test(f)).length, nFotos = fotos.length - nVideos;
+  const nVideos = fotos.filter(f => EXT_VIDEO.test(f)).length, nFotos = fotos.length - nVideos + (fotoFinalUrl ? 1 : 0);
   estado.textContent = `${nFotos} fotografias` + (nVideos ? ` e ${nVideos} vídeo${nVideos > 1 ? "s" : ""}` : "") + ` · ${descricaoSom}`;
   btn.disabled = false; btn.textContent = "▶  Começar";
   btn.onclick = () => {
